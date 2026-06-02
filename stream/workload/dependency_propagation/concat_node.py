@@ -1,3 +1,4 @@
+import numpy as np
 from zigzag.datatypes import LayerOperand
 
 from stream.node_tensor import NodeTensor
@@ -77,6 +78,7 @@ class ConcatNode(PropagationNode):
         output_shape: tuple[int, ...],
         input_names: list[str] | None = None,
         axis_exists_in_input: bool = False,
+        input_shapes: list[tuple[int, ...]] | None = None,
     ) -> None:
         """Initialize the ConcatConstantNode
 
@@ -94,6 +96,8 @@ class ConcatNode(PropagationNode):
         self.axis = axis
         self.output_shape = output_shape
         self.axis_exists_in_input = axis_exists_in_input
+        self.input_shapes = input_shapes
+        self.predecessors = predecessors
 
         self.input_operand_source = {LayerOperand(f"I{i}"): node_id for i, node_id in enumerate(predecessors)}
 
@@ -108,22 +112,35 @@ class ConcatNode(PropagationNode):
         concat node output. Return a tensor of all zeros except the input tensor at the correct index"""
         if relevant_axes is None:
             relevant_axes = [False] * len(tensor.tensor_shape)
-        assert isinstance(previous_node, GeneratedComputationNode), (
-            "Concat only supported for procedurally generated nodes for now"
-        )
-        assert not self.axis_exists_in_input or (
-            len(tensor.tensor_shape) == len(self.output_shape) and tensor.tensor_shape[self.axis] == 1
-        ), """Input tensor does not have size-1 dimension to concatenate on"""
-
-        slice_idx = previous_node.gen_id
-        extended_tensor = tensor.concat_with_empty_both_sides(
-            output_shape=self.output_shape,
-            axis=self.axis,
-            slice_idx=slice_idx,
-            axis_exists_in_input=self.axis_exists_in_input,
-        )
+        if isinstance(previous_node, GeneratedComputationNode):
+            slice_idx = previous_node.gen_id
+            extended_tensor = tensor.concat_with_empty_both_sides(
+                output_shape=self.output_shape,
+                axis=self.axis,
+                slice_idx=slice_idx,
+                axis_exists_in_input=self.axis_exists_in_input,
+            )
+        else:
+            assert previous_node is not None
+            extended_tensor = self.concat_real_input(tensor, previous_node)
 
         # Log this axis as relevant
         relevant_axes[self.axis] = True
 
         return extended_tensor, relevant_axes
+
+    def concat_real_input(self, tensor: NodeTensor, previous_node: Node) -> NodeTensor:
+        """Place a real concat input tensor into an empty tensor with the concat output shape."""
+        assert self.input_shapes is not None
+        input_idx = self.predecessors.index(previous_node.id)
+        axis = self.axis - 1 if self.axis < 0 else self.axis
+        full_shape = tensor.convert_to_full_shape(self.output_shape)
+        full_tensor = np.zeros(full_shape, dtype=object)
+
+        start_idx = sum(input_shape[axis] for input_shape in self.input_shapes[:input_idx])
+        end_idx = start_idx + self.input_shapes[input_idx][axis]
+
+        slices = [slice(None)] * len(full_shape)
+        slices[axis] = slice(start_idx, end_idx)
+        full_tensor[tuple(slices)] = tensor
+        return full_tensor.view(NodeTensor)

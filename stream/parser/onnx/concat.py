@@ -1,7 +1,8 @@
 from zigzag.parser.onnx.utils import OnnxTensorCategory, get_onnx_tensor_type
 
+from stream.onnx_utils import get_onnx_input_shapes, get_onnx_output_shapes
 from stream.parser.onnx.operator_parser import OnnxOperatorParser
-from stream.workload.dependency_propagation.concat_node import ConcatConstantNode
+from stream.workload.dependency_propagation.concat_node import ConcatConstantNode, ConcatNode
 
 
 class ConcatParser(OnnxOperatorParser):
@@ -24,6 +25,19 @@ class ConcatParser(OnnxOperatorParser):
         axis = self.get_axis_value()
         input_names = list(self.node.input)
 
+        if len(self.node.input) != 2 or len(predecessors) != 1:
+            input_shapes = get_onnx_input_shapes(self.node, self.onnx_model)
+            output_shape = get_onnx_output_shapes(self.node, self.onnx_model)[0]
+            return ConcatNode(
+                node_id=self.node_id,
+                node_name=self.node.name,
+                predecessors=predecessors,
+                axis=axis,
+                output_shape=output_shape,
+                input_names=input_names,
+                input_shapes=input_shapes,
+            )
+
         input_1, input_2 = self.node.input[0], self.node.input[1]
 
         try:  # Try first one as constant input
@@ -32,11 +46,21 @@ class ConcatParser(OnnxOperatorParser):
                 raise ValueError
 
             constant_shape = tuple(constant_tensor.shape)
-            variable_input_first = True
+            variable_input_first = False
         except ValueError as exc:  # Try second one as constant input
             constant_tensor = get_onnx_tensor_type(input_2, self.onnx_model)
             if constant_tensor.category != OnnxTensorCategory.HIDDEN or "constant" not in input_2.lower():
-                raise ValueError("Second input is not a constant tensor") from exc
+                input_shapes = get_onnx_input_shapes(self.node, self.onnx_model)
+                output_shape = get_onnx_output_shapes(self.node, self.onnx_model)[0]
+                return ConcatNode(
+                    node_id=self.node_id,
+                    node_name=self.node.name,
+                    predecessors=predecessors,
+                    axis=axis,
+                    output_shape=output_shape,
+                    input_names=input_names,
+                    input_shapes=input_shapes,
+                )
 
             constant_shape = tuple(constant_tensor.shape)
             variable_input_first = True

@@ -54,4 +54,12 @@ class GatherNode(PropagationNode):
             relevant_axes = [False] * len(tensor.tensor_shape)
         relevant_axes[self.gather_axis] = True
 
+        axis = self.gather_axis - 1 if self.gather_axis < 0 else self.gather_axis
+        indices = self.gather_indices if isinstance(self.gather_indices, list) else [self.gather_indices]
+        if max(indices) >= tensor.tensor_shape[axis]:
+            # Shape-helper Gather nodes index the rank vector produced by ONNX Shape.
+            # During dependency propagation we still carry the original data tensor, so
+            # the metadata index can be out of bounds for the data tensor itself.
+            return tensor, relevant_axes
+
         return tensor.gather(self.gather_indices, axis=self.gather_axis), relevant_axes

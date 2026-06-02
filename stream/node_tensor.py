@@ -145,7 +145,6 @@ class NodeTensor(np.ndarray[Any, Any]):
         return [t.view(NodeTensor) for t in np.split(self.as_ndarray(), split_indices, axis=axis)]
 
     def slice(self, starts: int, ends: int, axis: int, steps: int = 1) -> "NodeTensor":
-        assert ends >= 0, "Negative indices not supported"
         axis = len(self.tensor_shape) - 1 if axis < 0 else axis
 
         slices = [slice(None)] * len(self.full_shape)
