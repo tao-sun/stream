@@ -1,0 +1,146 @@
+- name: default
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Conv
+  core_allocation: [0]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: QLinearConv
+  core_allocation: [0]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Gemm
+  core_allocation: [0]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: MatMul
+  core_allocation: [0]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: MaxPool
+  core_allocation: [4]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: AveragePool
+  core_allocation: [4]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: GlobalMaxPool
+  core_allocation: [4]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: GlobalAveragePool
+  core_allocation: [4]
+  intra_core_tiling:
+    - OY, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Add
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Mul
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Sigmoid
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Silu
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Relu
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Div
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Pow
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Exp
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Sqrt
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Reciprocal
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: ReduceMean
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1
+
+- name: Softmax
+  core_allocation: [5]
+  intra_core_tiling:
+    - D, all
+  inter_core_tiling:
+    - K, 1

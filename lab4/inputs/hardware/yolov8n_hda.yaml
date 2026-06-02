@@ -1,0 +1,60 @@
+# Four TPU-like compute cores, a pooling core, a SIMD core, and off-chip DRAM.
+name: yolov8n_hda
+
+cores:
+  0: ./cores/tpu_like.yaml
+  1: ./cores/tpu_like.yaml
+  2: ./cores/tpu_like.yaml
+  3: ./cores/tpu_like.yaml
+  4: ./cores/pooling.yaml
+  5: ./cores/simd.yaml
+  6: ./cores/offchip.yaml
+
+offchip_core_id: 6
+unit_energy_cost: 0
+
+core_connectivity:
+  # Point-to-point mesh among the convolution cores.
+  - type: link
+    cores: [0, 1]
+    bandwidth: 32
+  - type: link
+    cores: [1, 2]
+    bandwidth: 32
+  - type: link
+    cores: [2, 3]
+    bandwidth: 32
+  - type: link
+    cores: [3, 0]
+    bandwidth: 32
+
+  # Pooling and SIMD engines can exchange tensors with every TPU-like core.
+  - type: link
+    cores: [0, 4]
+    bandwidth: 32
+  - type: link
+    cores: [1, 4]
+    bandwidth: 32
+  - type: link
+    cores: [2, 4]
+    bandwidth: 32
+  - type: link
+    cores: [3, 4]
+    bandwidth: 32
+  - type: link
+    cores: [0, 5]
+    bandwidth: 32
+  - type: link
+    cores: [1, 5]
+    bandwidth: 32
+  - type: link
+    cores: [2, 5]
+    bandwidth: 32
+  - type: link
+    cores: [3, 5]
+    bandwidth: 32
+
+  # Shared off-chip path for weights, activations, and final outputs.
+  - type: bus
+    cores: [0, 1, 2, 3, 4, 5, 6]
+    bandwidth: 128
