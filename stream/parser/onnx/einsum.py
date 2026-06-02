@@ -22,7 +22,7 @@ class EinsumParser(OnnxComputeOperatorParser):
     def get_layer_dims_per_op(self):
         einsum_equation = self.get_einsum_equation()
 
-        return re.split(",|->", einsum_equation)
+        return [part.replace(" ", "") for part in re.split(",|->", einsum_equation)]
 
     def get_layer_equation(self, layer_dims_per_op: list[str]):
         def put_in_brackets(s: str):

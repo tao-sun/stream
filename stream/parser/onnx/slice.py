@@ -11,10 +11,12 @@ class SliceParser(OnnxOperatorParser):
             raise NotImplementedError("Slice node with multiple output slices not yet supported.")
 
         # Single predecessor
-        predecessors = self.get_node_predecessors()
-        if len(predecessors) > 1:
-            raise ValueError("Slice node should not have more than one input")
-        predecessor = predecessors.pop()
+        predecessors = [
+            node_id for node_id, outputs in self.nodes_outputs.items() if self.node.input[0] in outputs
+        ]
+        if len(predecessors) != 1:
+            raise ValueError("Slice node should have exactly one data input")
+        predecessor = predecessors[0]
 
         starts_value, ends_value, axes_value, steps_value = get_slice_attributes(self.node, self.onnx_model)
         input_names = list(self.node.input)

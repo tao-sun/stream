@@ -5,11 +5,10 @@ from typing import Any
 from onnx import ModelProto, NodeProto
 from zigzag.datatypes import Constants
 from zigzag.parser.onnx.onnx_operator_parser import ONNXOperatorParser as ONNXOperatorParserZigZag
-from zigzag.parser.onnx.utils import get_node_input_output_dimension_shapes
 from zigzag.parser.workload_factory import LayerNodeFactory
 
 from stream.hardware.architecture.accelerator import Accelerator
-from stream.onnx_utils import get_axis_attribute
+from stream.onnx_utils import get_axis_attribute, get_onnx_input_shapes, get_onnx_output_shapes
 from stream.workload.computation.computation_node import ComputationNode
 from stream.workload.mapping import InterCoreMappingAttributes
 from stream.workload.node import Node
@@ -132,7 +131,8 @@ class OnnxComputeOperatorParser(OnnxOperatorParser, metaclass=ABCMeta):
 
     def generate_node(self):
         # Get the input and output activation shapes
-        input_shape, output_shape = get_node_input_output_dimension_shapes(self.node, self.onnx_model)
+        input_shape = list(get_onnx_input_shapes(self.node, self.onnx_model)[0])
+        output_shape = list(get_onnx_output_shapes(self.node, self.onnx_model)[0])
 
         # From the ONNX node
         mapping = self.get_mapping_this_node()

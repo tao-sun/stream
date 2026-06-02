@@ -19,6 +19,7 @@ from stream.parser.onnx.operator_parser import OnnxOperatorParser
 from stream.parser.onnx.pooling import PoolingParser
 from stream.parser.onnx.reduce_1d import Reduce1DParser
 from stream.parser.onnx.reshape import ReshapeParser
+from stream.parser.onnx.resize import ResizeParser
 from stream.parser.onnx.simd import SimdParser
 from stream.parser.onnx.slice import SliceParser
 from stream.parser.onnx.softmax import SoftmaxParser
@@ -67,6 +68,7 @@ class ONNXModelParser:
         "Gather": GatherParser,
         "Transpose": TransposeParser,
         "Reshape": ReshapeParser,
+        "Resize": ResizeParser,
         "Flatten": FlattenParser,
         "Concat": ConcatParser,
         "Split": SplitParser,

@@ -4,10 +4,10 @@ from typing import Any
 
 from zigzag.parser.onnx.utils import (
     get_attribute_ints_with_name,
-    get_node_input_output_dimension_shapes,
 )
 from zigzag.parser.workload_factory import LayerNodeFactory
 
+from stream.onnx_utils import get_onnx_input_shapes, get_onnx_output_shapes
 from stream.parser.onnx.operator_parser import OnnxComputeOperatorParser
 from stream.workload.computation.computation_node import ComputationNode
 from stream.workload.mapping import InterCoreMappingAttributes
@@ -164,7 +164,8 @@ class ConvParser(OnnxComputeOperatorParser):
 
     def generate_node(self):
         # Get the input and output activation shapes
-        input_shape, output_shape = get_node_input_output_dimension_shapes(self.node, self.onnx_model)
+        input_shape = list(get_onnx_input_shapes(self.node, self.onnx_model)[0])
+        output_shape = list(get_onnx_output_shapes(self.node, self.onnx_model)[0])
 
         node_data: dict[str, Any] = self.get_layer_node_user_format(input_shape, output_shape)
 
