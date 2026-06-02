@@ -701,6 +701,26 @@ class TiledWorkloadGenerationStage(Stage):
         assert all([dim in ranges_copy for dim in dims_copy])
         return dims_copy, ranges_copy
 
+    def flatten_grouped_convolution_dims(self, dims: list[LayerDim]) -> list[LayerDim]:
+        """Flatten G with C/K to match the 4D tensor representation used during dependency propagation."""
+        dim_G = LayerDim("G")
+        dim_C = LayerDim("C")
+        dim_K = LayerDim("K")
+        dim_CH = LayerDim("CH")
+
+        if dim_G not in dims or (dim_C not in dims and dim_K not in dims):
+            return dims
+
+        dims_copy = deepcopy(dims)
+        G_idx = dims_copy.index(dim_G)
+        C_K_dim = dim_C if dim_C in dims_copy else dim_K
+        C_K_idx = dims_copy.index(C_K_dim)
+        min_idx = min(G_idx, C_K_idx)
+        dims_copy.remove(dim_G)
+        dims_copy.remove(C_K_dim)
+        dims_copy.insert(min_idx, dim_CH)
+        return dims_copy
+
     def get_inter_edges_rtree(
         self,
         producer: ComputationNode,
@@ -812,7 +832,14 @@ class TiledWorkloadGenerationStage(Stage):
             final_node: ComputationNode = path_between[-1]  # type: ignore
             assert isinstance(final_node, ComputationNode), "Last node in path should be ComputationNode"
             dependent_operand = self._get_dependent_operand(node, final_node)
-            inter_edges = self.get_inter_edges_hybrid(tensor, final_node, dependent_operand, relevant_axes)
+            try:
+                inter_edges = self.get_inter_edges_hybrid(tensor, final_node, dependent_operand, relevant_axes)
+            except AssertionError as exc:
+                raise AssertionError(
+                    f"Dependency tensor rank mismatch on path {path_between}: "
+                    f"tensor_shape={tensor.tensor_shape}, relevant_axes={relevant_axes}, "
+                    f"consumer={final_node}, operand={dependent_operand}"
+                ) from exc
 
             timesteps += (time.time(),)
             self._print_time_delta_to_logger(timesteps, str(path_between))
@@ -885,10 +912,19 @@ class TiledWorkloadGenerationStage(Stage):
             relevant_axes (list): A list of boolean values indicating which axes are relevant for the final_node
         """
         inter_edges: set[tuple[ComputationNode, ComputationNode]] = set()
-        dims = final_node.operand_dimensionality_order[op]
+        raw_dims = final_node.operand_dimensionality_order[op]
+        dims = self.flatten_grouped_convolution_dims(raw_dims)
+        while len(relevant_axes) > len(dims):
+            relevant_axes[-2] = relevant_axes[-2] or relevant_axes[-1]
+            relevant_axes.pop()
+        while len(relevant_axes) < len(dims):
+            relevant_axes.append(False)
         assert len(dims) == len(relevant_axes)
         for consumer_tile in self.tiles_dict[final_node]:
-            relevant_loop_ranges = [consumer_tile.loop_ranges[dim] for dim in dims]
+            _, loop_ranges = self.flatten_grouped_convolution_ranges(
+                producer=None, consumer=final_node, dims=raw_dims, ranges=consumer_tile.loop_ranges
+            )
+            relevant_loop_ranges = [loop_ranges[dim] for dim in dims]
             # Override loop ranges of irrelevant axes to only include a single slice
             for i, relevant in enumerate(relevant_axes):
                 if not relevant:
