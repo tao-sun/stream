@@ -41,6 +41,19 @@ latency_s = s.latency / clock_hz
 print(f"Latency: {s.latency:.3f} cycles = {latency_s * 1e3:.3f} ms @ 1 GHz")
 print(f"Energy: {s.energy:.3f} pJ = {s.energy / 1e9:.6f} mJ")
 print(f"Throughput: {batch_size / latency_s:.3f} FPS @ 1 GHz")
+
+mm = s.accelerator.memory_manager
+
+for mem, timeline in mm.top_instance_stored_cumsum.items():
+    peak_bits = max(timeline[:, 1])
+    peak_bytes = peak_bits / 8
+    capacity_bytes = mm.top_instance_capacities[mem] / 8
+
+    if peak_bytes > 0:
+        print(
+            f"{mem}: peak = {peak_bytes / 1024**2:.3f} MB "
+            f"/ capacity = {capacity_bytes / 1024**2:.3f} MB"
+        )
 ```
 
 Replace `<experiment-id>` with the generated output folder name, for example
